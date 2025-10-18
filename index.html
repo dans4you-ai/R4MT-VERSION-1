@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R4MT V1 — Bug App (Prototype)</title>
+    <style>
+        :root{ 
+            --bg:#000; 
+            --panel:#111; 
+            --muted:#666; 
+            --accent1:#8a2be2; /* purple */ 
+            --accent2:#ff4d94; /* magenta highlight */ 
+            --glass: rgba(255,255,255,0.03); 
+            --btn-h:72px; 
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; 
+        } 
+        html,body{height:100%;} 
+        body{ 
+            margin:0; 
+            background: radial-gradient(1200px 400px at 50% 0%, rgba(138,43,226,0.06), transparent), var(--bg); 
+            color:#fff; 
+            -webkit-font-smoothing:antialiased; 
+            -moz-osx-font-smoothing:grayscale; 
+            display:flex; 
+            align-items:flex-start; 
+            justify-content:center; 
+            padding:36px 16px; 
+            box-sizing:border-box; 
+        } 
+        .app { 
+            width:100%; 
+            max-width:420px; 
+        } 
+        /* Header */ 
+        header{ 
+            display:flex; 
+            align-items:center; 
+            gap:14px; 
+            margin-bottom:18px; 
+        } 
+        .logo{ 
+            width:62px; 
+            height:62px; 
+            border-radius:8px; 
+            overflow:hidden; 
+            box-shadow: 0 6px 30px rgba(138,43,226,0.25), inset 0 0 12px rgba(255,255,255,0.02); 
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); 
+            display:flex;align-items:center;justify-content:center; 
+            border:2px solid rgba(138,43,226,0.15); 
+        } 
+        .logo img{width:100%;height:100%;object-fit:cover;display:block} 
+        h1{ 
+            margin:0; 
+            font-size:28px; 
+            letter-spacing:2px; 
+            font-weight:700; 
+            text-transform:uppercase; 
+            text-shadow: 0 6px 18px rgba(138,43,226,0.12); 
+        } 
+        /* Thumbnail panel */ 
+        .thumb { 
+            width:100%; 
+            aspect-ratio: 16/8.7; 
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); 
+            border-radius:14px; 
+            padding:10px; 
+            box-sizing:border-box; 
+            margin-bottom:28px; 
+            box-shadow: 0 6px 30px rgba(138,43,226,0.18); 
+            border: 2px solid rgba(138,43,226,0.08); 
+            display:flex;align-items:center;justify-content:center; 
+        } 
+        .thumb-inner{ 
+            width:100%;height:100%;border-radius:10px;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box; 
+            border:6px solid rgba(0,0,0,0.5); 
+        } 
+        .thumb-inner img{width:100%;height:100%;object-fit:cover;display:block} 
+        /* Controls */ 
+        .controls{display:flex;flex-direction:column;gap:18px} 
+        .btn{ 
+            height:var(--btn-h); 
+            border-radius:14px; 
+            border:0; 
+            cursor:pointer; 
+            font-weight:800; 
+            font-size:20px; 
+            letter-spacing:1px; 
+            background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.25)); 
+            color:#fff; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 36px rgba(138,43,226,0.18) inset; 
+            display:flex;align-items:center;justify-content:center;position:relative; 
+            transition:transform .12s ease, box-shadow .12s ease; 
+            border:2px solid rgba(255,255,255,0.04); 
+        } 
+        .btn:active{transform:translateY(2px)} 
+        .btn.primary{font-size:22px} 
+        .btn.execute {
+            background: linear-gradient(180deg, rgba(255,77,148,0.15), rgba(138,43,226,0.1));
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 36px rgba(255,77,148,0.25) inset;
+            border: 2px solid rgba(255,77,148,0.2);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* Floating menu (hidden by default) */ 
+        .menu { 
+            position:fixed;/* floating */ 
+            min-width:220px; 
+            background: linear-gradient(180deg, rgba(20,20,20,0.95), rgba(10,10,10,0.95)); 
+            border-radius:12px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6), 0 0 40px rgba(138,43,226,0.12); 
+            border:1px solid rgba(138,43,226,0.12); 
+            overflow:hidden; 
+            transform-origin:top right; 
+            opacity:0; 
+            pointer-events:none; 
+            transform:translateY(8px) scale(.98); 
+            transition:opacity .18s ease, transform .18s cubic-bezier(.2,.9,.2,1); 
+            z-index:1200; 
+        } 
+        .menu.open{opacity:1;pointer-events:auto;transform:translateY(10px) scale(1)} 
+        .menu .item{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;font-weight:700} 
+        .menu .item:last-child{border-bottom:0} 
+        .menu .item:hover{background:linear-gradient(90deg, rgba(138,43,226,0.06), rgba(255,77,148,0.02));} 
+        /* Number input */ 
+        .input-wrap{display:flex;gap:12px;align-items:center} 
+        input[type="tel"]{ 
+            -webkit-appearance:none;appearance:none;border:0;padding:16px;border-radius:12px;background:var(--glass);color:#fff;font-size:18px;font-weight:700;width:100%;box-shadow: inset 0 -4px 16px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.03) 
+        } 
+        .note{margin-top:18px;font-size:12px;color:var(--muted);text-align:center} 
+        footer{margin-top:24px;text-align:center;color:var(--muted);font-size:13px} 
+        
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: linear-gradient(180deg, rgba(20,20,20,0.95), rgba(10,10,10,0.95));
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6), 0 0 30px rgba(255,77,148,0.25);
+            border: 1px solid rgba(255,77,148,0.2);
+            font-weight: 700;
+            font-size: 16px;
+            z-index: 1300;
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+            text-align: center;
+            max-width: 80%;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        /* small responsive adjustments */ 
+        @media (max-width:420px){ 
+            .logo{width:56px;height:56px} 
+            h1{font-size:24px} 
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header>
+            <div class="logo">
+                <img src="https://files.catbox.moe/xpzb06.png" alt="Logo">
+            </div>
+            <h1>R4MT V1</h1>
+        </header>
+
+        <div class="thumb" aria-hidden="true">
+            <div class="thumb-inner">
+                <img src="https://files.catbox.moe/xpzb06.png" alt="Thumbnail">
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="bugBtn" class="btn primary" aria-haspopup="true" aria-expanded="false">SELECT BUG TYPE</button>
+            <div class="input-wrap">
+                <input id="numberInput" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="ENTER NUMBER" aria-label="Enter number">
+            </div>
+            <button id="executeBtn" class="btn execute" disabled>EXECUTE</button>
+        </div>
+
+        <p class="note">Tap "SELECT BUG TYPE" untuk memilih menu. Menu akan mengambang.</p>
+        <footer>© R4MT 2025, All Right Reserved</footer>
+
+        <!-- floating menu -->
+        <div id="floatingMenu" class="menu" role="menu" aria-hidden="true">
+            <div class="item" role="menuitem" data-value="CRASH IOS">CRASH IOS</div>
+            <div class="item" role="menuitem" data-value="FC BETA">FC BETA</div>
+            <div class="item" role="menuitem" data-value="DELAY-HARD">DELAY-HARD</div>
+            <div class="item" role="menuitem" data-value="DELAY-EASY">DELAY-EASY</div>
+        </div>
+
+        <!-- Toast notification -->
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <script>
+        const bugBtn = document.getElementById('bugBtn');
+        const menu = document.getElementById('floatingMenu');
+        const items = Array.from(menu.querySelectorAll('.item'));
+        const executeBtn = document.getElementById('executeBtn');
+        const numberInput = document.getElementById('numberInput');
+        const toast = document.getElementById('toast');
+
+        // Store selected bug type
+        let selectedBugType = null;
+
+        function openMenuAtButton() {
+            const rect = bugBtn.getBoundingClientRect();
+            // position menu so it floats above the button if there's space, otherwise below
+            const menuW = Math.max(220, rect.width);
+            menu.style.minWidth = menuW + 'px';
+            // default position: center aligned to button horizontally, and above button
+            const x = rect.left + (rect.width/2) - (menuW/2);
+            let top = rect.top - 12 - menu.offsetHeight; // try above
+            // if not enough space above, put below
+            if (top < 12) top = rect.bottom + 12;
+            // clamp inside viewport
+            const clampX = Math.max(8, Math.min(window.innerWidth - menuW - 8, x));
+            menu.style.left = clampX + 'px';
+            menu.style.top = top + 'px';
+            menu.classList.add('open');
+            menu.setAttribute('aria-hidden','false');
+            bugBtn.setAttribute('aria-expanded','true');
+        }
+
+        function closeMenu() {
+            menu.classList.remove('open');
+            menu.setAttribute('aria-hidden','true');
+            bugBtn.setAttribute('aria-expanded','false');
+        }
+
+        // open/close toggle
+        bugBtn.addEventListener('click', (e)=>{
+            if(menu.classList.contains('open')){
+                closeMenu();
+                return;
+            }
+            // ensure menu has been laid out so offsetHeight is known
+            menu.style.left = '0px';
+            menu.style.top = '-9999px';
+            menu.classList.add('open');
+            requestAnimationFrame(()=>{
+                menu.classList.remove('open');
+                openMenuAtButton();
+            });
+        });
+
+        // choose item
+        items.forEach(it=>{
+            it.addEventListener('click', ()=>{
+                const v = it.dataset.value || it.textContent.trim();
+                bugBtn.textContent = v;
+                selectedBugType = v;
+                bugBtn.focus();
+                closeMenu();
+                updateExecuteButton();
+            });
+        });
+
+        // click outside to close
+        document.addEventListener('click',(e)=>{
+            if(menu.contains(e.target) || bugBtn.contains(e.target)) return;
+            closeMenu();
+        });
+
+        // reposition on resize/scroll
+        window.addEventListener('resize', ()=>{
+            if(menu.classList.contains('open')) openMenuAtButton();
+        });
+        window.addEventListener('scroll', ()=>{
+            if(menu.classList.contains('open')) openMenuAtButton();
+        }, true);
+
+        // number input: restrict non-digit keys
+        numberInput.addEventListener('input', (e)=>{
+            const cleaned = e.target.value.replace(/[^0-9+]/g,'');
+            if(cleaned !== e.target.value) e.target.value = cleaned;
+            updateExecuteButton();
+        });
+
+        // keyboard access: open menu with keyboard
+        bugBtn.addEventListener('keydown',(e)=>{
+            if(e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openMenuAtButton();
+            }
+        });
+
+        // focus trap / esc to close
+        document.addEventListener('keydown', (e)=>{
+            if(e.key === 'Escape') closeMenu();
+        });
+
+        // Execute button functionality
+        executeBtn.addEventListener('click', () => {
+            if (!selectedBugType || !numberInput.value.trim()) return;
+            
+            // Show toast notification
+            showToast(`BUG ${selectedBugType} BERHASIL DIKIRIM, TARGET SUDAH WASTED`);
+            
+            // Reset form after execution
+            setTimeout(() => {
+                bugBtn.textContent = 'SELECT BUG TYPE';
+                numberInput.value = '';
+                selectedBugType = null;
+                updateExecuteButton();
+            }, 2000);
+        });
+
+        // Update execute button state
+        function updateExecuteButton() {
+            const hasBugType = selectedBugType && selectedBugType !== 'SELECT BUG TYPE';
+            const hasNumber = numberInput.value.trim() !== '';
+            
+            executeBtn.disabled = !(hasBugType && hasNumber);
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // when menu opens, measure again to place correctly
+        // small helper to ensure menu has height known
+        setTimeout(()=>{
+            /* warm up images */
+        },200);
+    </script>
+</body>
+</html>
